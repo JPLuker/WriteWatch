@@ -8,7 +8,7 @@ WriteWatch is a local desktop writing-session tracker (Python + PySide6) for Win
 - No document names, paths or text in history, summaries, images or backups.
 
 ## Where we are (2026-12-15)
-- Branch `prep-1.0`, version 0.15.0, based on `main` f90873b (0.14.1).
+- 0.15.0 merged to `main` (67504fe) with Joseph's yes on 2026-12-15; CI green on all four OSes and testing prerelease v0.15.0 published. #10 closed.
 - Added #10 weekly recap: `writewatch/recap.py` (`weekly()`, `streak()`, `WeeklyRecap.rows()/summary()`), `RecapDialog`, `WeekChart`, `recap_card()` and `save_png()` in `writewatch/app.py`. History totals line now uses `recap.weekly()` and reads "Last 7 days".
 - Settings → About → Report an issue opens the GitHub issue chooser (`ISSUES_URL`).
 - Python dependencies updated to Dependabot #15's versions.
@@ -19,8 +19,8 @@ WriteWatch is a local desktop writing-session tracker (Python + PySide6) for Win
 - **Not yet verified:** PySide6 6.12.1 on this branch (CI runs it after merge); Windows and macOS by a person.
 
 ## Next (Claude)
-1. Merge to `main` when Joseph says (publishes testing build 0.15.0), then confirm CI is green on all four OSes.
-2. Close #10 with the closing message once the fix is on `main`.
+1. Wait for Joseph's final checks in TESTING.md; fix what he finds (next version 0.15.1).
+2. Ship this handoff update with the next version bump; a docs-only push to `main` fails the release job.
 
 ## Next (Joseph)
 - Final checks in TESTING.md on Windows and Lappy.
