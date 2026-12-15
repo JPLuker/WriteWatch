@@ -214,7 +214,6 @@ class RecapDialog(QDialog):
         super().__init__(parent)
         self.recap = recap
         self.setWindowTitle("Weekly recap · WriteWatch")
-        self.resize(620, 640)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(24, 24, 24, 24)
         layout.setSpacing(16)
@@ -239,7 +238,7 @@ class RecapDialog(QDialog):
                 caption = label(title, "muted")
                 cell.addWidget(number)
                 cell.addWidget(caption)
-                grid.addLayout(cell, index // 2, index % 2)
+                grid.addLayout(cell, index // 2, index % 2, Qt.AlignmentFlag.AlignTop)
             layout.addWidget(panel)
         else:
             self.chart = None
@@ -254,6 +253,8 @@ class RecapDialog(QDialog):
         row.addStretch()
         row.addWidget(button("Close", self.accept))
         layout.addLayout(row)
+        # Fit the content: an empty week should not open as a tall blank window.
+        self.resize(620, self.sizeHint().height())
 
     def copy_summary(self):
         QApplication.clipboard().setText(self.recap.summary())

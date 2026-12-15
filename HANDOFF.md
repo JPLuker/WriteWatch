@@ -13,13 +13,14 @@ WriteWatch is a local desktop writing-session tracker (Python + PySide6) for Win
 - Settings → About → Report an issue opens the GitHub issue chooser (`ISSUES_URL`).
 - Python dependencies updated to Dependabot #15's versions.
 - Issue templates, README Support section, TESTING.md, THINGS-LEARNED.md added.
-- Verified locally: every test that doesn't need the Qt GUI libraries (73 run; the 10 Qt-module failures are the sandbox missing libEGL, not code). New: `tests/test_recap.py`, `tests/test_simulated_session.py`, `tests/test_docs.py`.
-- **Not yet verified:** the Qt UI tests on this branch, and the new screens by eye.
+- Verified locally (Linux offscreen, PySide6 6.12.0, Qt libs from build.yml installed with Joseph's yes): full suite 133 tests OK (1 Windows-only skip). New: `tests/test_recap.py`, `tests/test_simulated_session.py`, `tests/test_docs.py`.
+- Screens checked by eye in light and dark: recap dialog, empty week, share image, History, About. Two layout fixes made (empty dialog height, stat cells top-aligned).
+- Version stays 0.15.0 for fixes on this branch: 0.15.0 is unreleased, and VERSIONING says one release = one bump, no skipped numbers.
+- **Not yet verified:** PySide6 6.12.1 on this branch (CI runs it after merge); Windows and macOS by a person.
 
 ## Next (Claude)
-1. Run the full suite with the Qt GUI libraries and look at screenshots of the recap dialog, share image and History in light and dark.
-2. Fix anything found; then merge to `main` when Joseph says (publishes testing build 0.15.0).
-3. Close #10 with the closing message once the fix is on `main`.
+1. Merge to `main` when Joseph says (publishes testing build 0.15.0), then confirm CI is green on all four OSes.
+2. Close #10 with the closing message once the fix is on `main`.
 
 ## Next (Joseph)
 - Final checks in TESTING.md on Windows and Lappy.

@@ -163,6 +163,9 @@ class RecapUiTests(unittest.TestCase):
         self.assertFalse(dialog.copy.isEnabled())
         self.assertFalse(dialog.save.isEnabled())
         self.assertFalse(recap_card(weekly([], TODAY)).isNull())
+        full = RecapDialog(weekly([made(0), made(2)], TODAY))
+        self.assertLess(dialog.height(), full.height() - 200)  # no tall blank window
+        full.close()
         dialog.close()
 
     def test_history_button_opens_recap_from_real_store(self):
