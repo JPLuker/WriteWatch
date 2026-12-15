@@ -13,7 +13,7 @@ Desktop priority: finish stabilization and standards work, then release 1.0. Bro
 ## Next
 - Validate 0.14.1 document protection: nonrecursive cleanup, no-overwrite exports, linked storage refusal and update collisions. No manuscript content is copied or persisted by this hardening.
 - Validate #9 implemented in 0.14.0: delete one completed/interrupted history session, with confirmation and refreshed totals.
-- Implement #10: a weekly recap beyond the existing totals line.
+- Validate #10 implemented in 0.15.0: History → Weekly recap for the last 7 days, with copy and share image.
 - Validate #8 fixed in 0.13.1: active mode switches apply and restore mode-specific goals without resetting progress.
 - Validate #11 implemented in 0.13.0: History and Settings open as separate windows from the hamburger menu.
 - Validate 0.12.0 per-mode metric selections, defaults, copied/image summaries and preference backup/restore. User-requested customization is implemented for the 12 available saved-file metrics; keyboard-event metrics require a separate tracking design and are not promised.

@@ -212,7 +212,7 @@ class GoalsHistoryTests(unittest.TestCase):
             self.assertEqual([s.id for s in store.history()], [sessions[0].id])
             self.assertEqual(window.table.rowCount(), 0)
             self.assertFalse(window.delete_session_button.isEnabled())
-            self.assertIn('1 sessions', window.totals.text())
+            self.assertIn('Last 7 days: 1 session ·', window.totals.text())
             self.assertFalse(store.delete_session(sessions[2].id))
             self.assertIsNotNone(store.db.execute('SELECT id FROM sessions WHERE id=?', (sessions[2].id,)).fetchone())
             window.history_mode.setCurrentText('All sessions')

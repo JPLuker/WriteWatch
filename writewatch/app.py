@@ -5,13 +5,13 @@ from pathlib import Path
 import sys
 import os
 
-from PySide6.QtCore import Qt, QTimer, QStandardPaths, QLockFile, QSettings, QUrl, QSize, QBuffer, QIODevice
+from PySide6.QtCore import Qt, QTimer, QStandardPaths, QLockFile, QSettings, QUrl, QSize, QBuffer, QIODevice, QRectF
 from PySide6.QtGui import QColor, QFont, QPainter, QPixmap, QIcon, QDesktopServices, QKeySequence
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
     QPushButton, QFileDialog, QComboBox, QSpinBox, QFrame, QProgressBar,
     QTabWidget, QTableWidget, QTableWidgetItem, QHeaderView, QMessageBox,
-    QDialog, QPlainTextEdit, QAbstractItemView, QScrollArea, QCheckBox, QToolButton, QMenu, QToolBox, QDoubleSpinBox,
+    QDialog, QPlainTextEdit, QAbstractItemView, QScrollArea, QCheckBox, QToolButton, QMenu, QToolBox, QDoubleSpinBox, QGridLayout,
 )
 from . import __version__
 from .core import ScriptError, Session, Store, Tracker
@@ -20,6 +20,7 @@ from .controls import SegmentedChoice, GoalChoice
 
 from .theme import AmbientCanvas, apply_theme, stylesheet, DARK, FloatingTabs, nav_icon
 STYLE = stylesheet(True)
+ISSUES_URL = "https://github.com/JPLuker/WriteWatch/issues/new/choose"
 
 
 
@@ -132,22 +133,157 @@ class ShareDialog(QDialog):
     def save_image(self, session):
         path, _ = QFileDialog.getSaveFileName(self, "Save share card", "WriteWatch-session.png", "PNG image (*.png)")
         if path:
-            if not path.lower().endswith(".png"):
-                path += ".png"
-            from .protection import write_new
-            buffer = QBuffer()
-            buffer.open(QIODevice.OpenModeFlag.WriteOnly)
-            try:
-                if not card(session, self.enabled).save(buffer, "PNG"):
-                    raise OSError('Image encoding failed')
-                write_new(path, bytes(buffer.data()))
-            except FileExistsError:
-                QMessageBox.warning(self, "Choose a new filename", "That file already exists. Choose a new filename; WriteWatch will not overwrite it.")
-            except OSError:
-                QMessageBox.warning(self, "Image not saved", "Choose a writable folder and try again.")
-            finally:
-                buffer.close()
+            save_png(self, card(session, self.enabled), path)
 
+
+def draw_week_bars(p, recap, x, y, width, height, palette, label_size=12):
+    """Seven bars, oldest day first. Shared by the dialog chart and the share image."""
+    values = [max(0, recap.day_value(day)) for day in recap.days]
+    peak = max(values) or 1
+    slot = width / 7
+    bar = min(56, slot * 0.56)
+    label_height = label_size * 2 + 6
+    area = height - label_height
+    p.setFont(QFont(QApplication.font().family(), label_size))
+    for index, (day, value) in enumerate(zip(recap.days, values)):
+        left = x + index * slot + (slot - bar) / 2
+        p.setPen(Qt.PenStyle.NoPen)
+        p.setBrush(QColor(palette['surface3']))
+        p.drawRoundedRect(QRectF(left, y, bar, area), 8, 8)
+        if value > 0:
+            filled = max(8, area * value / peak)
+            p.setBrush(QColor(palette['accent']))
+            p.drawRoundedRect(QRectF(left, y + area - filled, bar, filled), 8, 8)
+        p.setPen(QColor(palette['text'] if day.day == recap.end else palette['secondary']))
+        p.drawText(QRectF(x + index * slot, y + area + 4, slot, label_height),
+                   Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop, day.day.strftime('%a'))
+
+
+class WeekChart(QWidget):
+    def __init__(self, recap, parent=None):
+        super().__init__(parent)
+        self.recap = recap
+        self.setMinimumHeight(170)
+        unit = {'time': 'minutes', 'net': 'net words', 'sessions': 'sessions'}[recap.chart_key]
+        self.setAccessibleName(f'{unit.capitalize()} per day')
+        self.setAccessibleDescription('; '.join(f'{d.day.strftime("%A")}: {recap.day_label(d)}' for d in recap.days))
+        self.setToolTip('\n'.join(f'{d.day.strftime("%a %b %d")}: {recap.day_label(d)}' for d in recap.days))
+
+    def paintEvent(self, event):
+        from .theme import colors
+        p = QPainter(self)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        draw_week_bars(p, self.recap, 0, 8, self.width(), self.height() - 8, colors())
+        p.end()
+
+
+def recap_card(recap) -> QPixmap:
+    """Share image for the weekly recap. Aggregates only; no file names exist here."""
+    pix = QPixmap(1200, 720)
+    pix.fill(QColor(DARK["canvas"]))
+    p = QPainter(pix)
+    p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.setPen(QColor(DARK["accent"]))
+    p.setFont(QFont(QApplication.font().family(), 20, QFont.Weight.DemiBold))
+    p.drawText(64, 75, "WriteWatch")
+    p.setPen(QColor(DARK["text"]))
+    p.setFont(QFont(QApplication.font().family(), 38, QFont.Weight.DemiBold))
+    p.drawText(64, 160, "My week")
+    p.setPen(QColor(DARK["secondary"]))
+    p.setFont(QFont(QApplication.font().family(), 18))
+    p.drawText(64, 205, recap.date_range)
+    shown = [row for row in recap.rows() if row[0] != 'Vs. previous 7 days'][:6]
+    for index, (title, value) in enumerate(shown):
+        x, y = 64 + (index % 2) * 330, 280 + (index // 2) * 96
+        p.setPen(QColor(DARK['text']))
+        p.setFont(QFont(QApplication.font().family(), 22, QFont.Weight.DemiBold))
+        p.drawText(QRectF(x, y - 34, 310, 44), Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter, value)
+        p.setPen(QColor(DARK['secondary']))
+        p.setFont(QFont(QApplication.font().family(), 13))
+        p.drawText(x, y + 26, title)
+    if recap.sessions:
+        draw_week_bars(p, recap, 740, 250, 400, 380, DARK, 14)
+    else:
+        p.drawText(64, 290, "No sessions in these 7 days")
+    p.end()
+    return pix
+
+
+class RecapDialog(QDialog):
+    def __init__(self, recap, parent=None):
+        super().__init__(parent)
+        self.recap = recap
+        self.setWindowTitle("Weekly recap · WriteWatch")
+        self.resize(620, 640)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(24, 24, 24, 24)
+        layout.setSpacing(16)
+        layout.addWidget(label("My week", "title"))
+        layout.addWidget(label(recap.date_range, "muted"))
+        rows = recap.rows()
+        if rows:
+            self.chart = WeekChart(recap)
+            layout.addWidget(self.chart)
+            panel = QFrame()
+            panel.setObjectName("panel")
+            grid = QGridLayout(panel)
+            grid.setContentsMargins(20, 16, 20, 16)
+            grid.setHorizontalSpacing(24)
+            grid.setVerticalSpacing(12)
+            for index, (title, value) in enumerate(rows):
+                cell = QVBoxLayout()
+                cell.setSpacing(2)
+                number = label(value)
+                number.setWordWrap(True)
+                number.setStyleSheet("font-size: 18px; font-weight: 600;")
+                caption = label(title, "muted")
+                cell.addWidget(number)
+                cell.addWidget(caption)
+                grid.addLayout(cell, index // 2, index % 2)
+            layout.addWidget(panel)
+        else:
+            self.chart = None
+            layout.addWidget(label("No sessions in these 7 days", "muted"))
+        layout.addStretch()
+        row = QHBoxLayout()
+        self.copy = button("Copy", self.copy_summary, True)
+        self.save = button("Save image…", self.save_image)
+        for control in (self.copy, self.save):
+            control.setEnabled(bool(rows))
+            row.addWidget(control)
+        row.addStretch()
+        row.addWidget(button("Close", self.accept))
+        layout.addLayout(row)
+
+    def copy_summary(self):
+        QApplication.clipboard().setText(self.recap.summary())
+        self.copy.setText("Copied")
+
+    def save_image(self):
+        path, _ = QFileDialog.getSaveFileName(self, "Save weekly recap", f"WriteWatch-week-{self.recap.end.isoformat()}.png", "PNG image (*.png)")
+        if path:
+            save_png(self, recap_card(self.recap), path)
+
+
+def save_png(parent, pixmap, path):
+    """Write a new PNG; never overwrite an existing file or follow a link."""
+    if not path.lower().endswith(".png"):
+        path += ".png"
+    from .protection import write_new
+    buffer = QBuffer()
+    buffer.open(QIODevice.OpenModeFlag.WriteOnly)
+    try:
+        if not pixmap.save(buffer, "PNG"):
+            raise OSError('Image encoding failed')
+        write_new(path, bytes(buffer.data()))
+        return True
+    except FileExistsError:
+        QMessageBox.warning(parent, "Choose a new filename", "That file already exists. Choose a new filename; WriteWatch will not overwrite it.")
+    except OSError:
+        QMessageBox.warning(parent, "Image not saved", "Choose a writable folder and try again.")
+    finally:
+        buffer.close()
+    return False
 
 
 class Window(QMainWindow):
@@ -541,12 +677,17 @@ class Window(QMainWindow):
             sections.addItem(page, title)
         layout.addWidget(sections)
         layout.addWidget(button("Copy diagnostic info", self.copy_diagnostics))
+        layout.addWidget(button("Report an issue", self.report_issue))
         layout.addWidget(button("Close", dialog.accept))
         dialog.exec()
         for page in self.about_pages:
             page.setParent(self)
             page.hide()
         dialog.deleteLater()
+
+    def report_issue(self):
+        """Opens the public issue chooser in the browser; WriteWatch sends nothing itself."""
+        QDesktopServices.openUrl(QUrl(ISSUES_URL))
 
     def change_appearance(self, *_):
         choice, ambient = self.theme_choice.currentText(), self.ambient_choice.isChecked()
@@ -742,8 +883,13 @@ class Window(QMainWindow):
         layout.setContentsMargins(0, 20, 0, 0)
         layout.setSpacing(16)
          # FOCAL: session history; goal details live in the review dialog.
+        summary_row = QHBoxLayout()
         self.totals = label("", "muted")
-        layout.addWidget(self.totals)
+        self.totals.setWordWrap(True)
+        summary_row.addWidget(self.totals, 1)
+        self.recap_button = button("Weekly recap", self.show_recap)
+        summary_row.addWidget(self.recap_button)
+        layout.addLayout(summary_row)
         filters = QHBoxLayout()
         self.history_period = QComboBox()
         self.history_period.addItems(["All time", "Last 7 days", "Last 30 days"])
@@ -1088,23 +1234,18 @@ class Window(QMainWindow):
         self.empty.setText("No matching sessions" if all_sessions else "No sessions yet")
         self.empty.setVisible(not self.history)
         self.review_button.setEnabled(bool(self.history))
-        today = datetime.now().date()
-        week_start = today - timedelta(days=today.weekday())
-        week = [s for s in all_sessions if week_start <= datetime.fromisoformat(s.started).astimezone().date() <= today]
-        days = {datetime.fromisoformat(s.started).astimezone().date() for s in all_sessions if s.status == "done"}
-        day = today if today in days else today - timedelta(days=1)
-        streak = 0
-        while day in days:
-            streak += 1
-            day -= timedelta(days=1)
-        # Session count/streak describe history; omit aggregate word/time totals
-        # when their per-mode display preferences differ or are disabled.
-        parts = [f'This week: {len(week)} sessions']
-        if all('time' in self.enabled_metrics(mode) for mode in ('Writing', 'Revision')):
-            parts.append(f'{int(sum(s.seconds for s in week) / 60)} minutes')
-        if all('net' in self.enabled_metrics(mode) for mode in ('Writing', 'Revision')):
-            parts.append(f'{sum(s.net for s in week):+,} net words')
-        self.totals.setText(' · '.join(parts) + f' | {streak}-day streak')
+        # One definition of "week" everywhere: the 7 days ending today (#10).
+        # Aggregate word/time totals are omitted when per-mode display
+        # preferences differ or are disabled (recap.shown_metrics).
+        from .recap import weekly, duration
+        recap = weekly(all_sessions, datetime.now().date(), self.enabled_metrics)
+        parts = [f'Last 7 days: {recap.sessions} session' + ('' if recap.sessions == 1 else 's')]
+        if 'time' in recap.show:
+            parts.append(duration(recap.seconds))
+        if 'net' in recap.show:
+            parts.append(f'{recap.net:+,} net words')
+        self.totals.setText(' · '.join(parts) + f' | {recap.streak}-day streak')
+        self.recap_button.setEnabled(bool(all_sessions))
         if self.history:
             self.table.selectRow(0)
         self.history_selection_changed()
@@ -1138,6 +1279,13 @@ class Window(QMainWindow):
         self.refresh_history()
         if self.history:
             self.table.selectRow(min(row, len(self.history) - 1))
+
+    def weekly_recap(self):
+        from .recap import weekly
+        return weekly(self.store.history(), datetime.now().date(), self.enabled_metrics)
+
+    def show_recap(self):
+        RecapDialog(self.weekly_recap(), self.history_dialog).exec()
 
     def share_selected(self, *_):
         row = self.table.currentRow()

@@ -33,7 +33,7 @@ Goal: 500 net words
 #WriteWatch
 ```
 
-History saves completed and interrupted sessions locally across restarts. Filter by date range or Writing/Revision, then select **Review session** (or double-click a row) to see its date, time, net words, target and result. You can copy or export it again from that review. Weekly totals and a writing streak remain visible. Skipped goals show “No goal set” in history and are omitted from shared summaries. A PNG share card is optional. **Delete history** removes local completed/interrupted statistics; it never touches your script.
+History saves completed and interrupted sessions locally across restarts. Filter by date range or Writing/Revision, then select **Review session** (or double-click a row) to see its date, time, net words, target and result. You can copy or export it again from that review. Totals for the last 7 days and a writing streak stay visible above the table; **Weekly recap** opens the full week. Skipped goals show “No goal set” in history and are omitted from shared summaries. A PNG share card is optional. **Delete history** removes local completed/interrupted statistics; it never touches your script.
 
 ## What the numbers mean
 
@@ -73,6 +73,10 @@ Adapter references: [WordprocessingML](https://learn.microsoft.com/en-us/office/
 
 No accounts, telemetry, global typing hooks, script snapshots or script uploads. Optional automatic updates contact GitHub for release metadata and app downloads; no writing or session data is sent. Only aggregate session statistics are persisted. See [PRIVACY.md](PRIVACY.md).
 
+## Support
+
+Issues are monitored. Report bugs or request features at [Issues](https://github.com/JPLuker/WriteWatch/issues/new/choose). Report security problems privately as described in [SECURITY.md](SECURITY.md).
+
 ## Development
 
 Requires Python 3.12+.
@@ -100,7 +104,7 @@ CI runs parser, session, privacy, clipboard and UI tests on Windows, Linux, Appl
 
 ## Project status
 
-0.8.0 is in development with 12 format families / 20 file extensions. No official relationship with Fade In. This repository currently grants no license to WriteWatch source; Joseph retains rights. Dependency notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+0.15.0 is the current testing build, with 12 format families / 20 file extensions. Remaining work before 1.0 is in [ROADMAP.md](ROADMAP.md) and [TESTING.md](TESTING.md). No official relationship with Fade In. This repository currently grants no license to WriteWatch source; Joseph retains rights. Dependency notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Updates (0.10.0+)
 
@@ -210,6 +214,12 @@ Selections apply to the live session, individual history reviews, copied summari
 Toggles control display and sharing, not collection: local aggregate session statistics continue to be recorded so metrics can be re-enabled later. There is still no keystroke logging or stored script content. Pace divides saved word changes by the manual session clock; it is **not typing speed or active typing time**. Observed changes are saves/polls where word occurrences changed, **not every editor save**. Ratios with zero denominators and unavailable historical revision measurements are omitted. Word movement, punctuation-only edits and changes undone between observations are not captured.
 
 Metric selections are stored in `metrics.ini` and included in JSON backup format 3. Versions 1/2 still import with default metric selections; older apps cannot import version 3 exports. Import replaces metric preferences after confirmation. History database schema remains version 2. Full app-data deletion removes metric preferences too.
+
+## Weekly recap (0.15.0+)
+
+Open **History → Weekly recap** to see the last 7 days, ending today. Bars show each day's session time (or net words, or session count, depending on which metrics you show). Below them: sessions and active days, session time, net words, words added and removed, goals reached, your best day, your longest session, the change from the 7 days before, and your streak.
+
+The recap follows **Settings → Metrics…**. A total that mixes Writing and Revision sessions appears only when both modes show that metric. Words added and removed appear only when every session that week recorded them (0.8.0 and later). **Copy** and **Save image…** share only these totals. File names and document text are never part of a recap.
 
 ### Document protection
 

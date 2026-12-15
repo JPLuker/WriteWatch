@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [0.15.0] — 2026-12-15
+### Added
+- Weekly recap (#10): History → Weekly recap shows the last 7 days as day-by-day bars, with sessions, time, net words, words added and removed, goals reached, best day, longest session, a comparison with the 7 days before, and your streak.
+- Copy the recap as text or save it as a PNG share image. Both use only saved totals; no file names or document text.
+### Changed
+- The History totals line now covers the last 7 days, matching the recap, instead of the calendar week since Monday.
+- Session time totals read as hours and minutes (1h 05m).
+### Fixed
+- History said "1 sessions" for a single session.
+### Maintenance
+- Update PySide6 6.12.1, pypdf 7.2.0, markdown-it-py 4.3.0, striprtf 0.0.35 and certifi 2026.11.20 (Dependabot #15).
+
 ## [0.14.1] — 2026-10-29
 ### Fixed
 - Replace recursive cache/data deletion with file-by-file cleanup; preserve documents, nested folders, links and known watched paths.
